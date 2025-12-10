@@ -15,6 +15,5 @@ public class Category {
     private Long id;
 
     private String name;
-    
-    // Construtores omitidos pelo @Data
+
 }
