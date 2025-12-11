@@ -4,6 +4,8 @@ import com.dlm.digitallibrarymanagerapi.security.jwt.AuthEntryPointJwt;
 import com.dlm.digitallibrarymanagerapi.security.jwt.AuthTokenFilter;
 import com.dlm.digitallibrarymanagerapi.security.services.UserDetailsServiceImpl;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +19,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableMethodSecurity(prePostEnabled = true) // Habilita anotações @PreAuthorize
@@ -59,6 +64,7 @@ public class WebSecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable()) // Desabilita CSRF (é stateless com JWT)
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler)) // Lida com 401
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Define como Stateless (sem sessão)
                 .authorizeHttpRequests(auth -> 
@@ -71,5 +77,26 @@ public class WebSecurityConfig {
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        
+        // Permite requisições de http://localhost:3000 (Seu Front-end React)
+        // Em produção, você substituiria '*' pelo domínio exato.
+        configuration.setAllowedOrigins(List.of("http://localhost:3000")); 
+        
+        // Permite os métodos essenciais de CRUD
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        
+        // Permite o Authorization Header (onde vai nosso JWT)
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept")); 
+        configuration.setAllowCredentials(true);
+        
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // Aplica esta configuração para todas as rotas (/**)
+        source.registerCorsConfiguration("/**", configuration); 
+        return source;
     }
 }

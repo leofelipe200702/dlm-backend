@@ -1,6 +1,7 @@
 package com.dlm.digitallibrarymanagerapi.controller;
 
 import com.dlm.digitallibrarymanagerapi.model.Category;
+import com.dlm.digitallibrarymanagerapi.payload.request.CategoryRequest;
 import com.dlm.digitallibrarymanagerapi.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -9,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@CrossOrigin(origins = "*", maxAge = 3600)
 @RestController
 @RequestMapping("/api/management/categories")
 public class CategoryController {
@@ -27,17 +27,20 @@ public class CategoryController {
     // Apenas ADMIN ou LIBRARIAN podem adicionar/salvar
     @PostMapping
     @PreAuthorize("hasRole('ADMIN') or hasRole('LIBRARIAN')")
-    public Category createCategory(@RequestBody Category category) {
+    public Category createCategory(@RequestBody CategoryRequest categoryRequest) {
+        Category category = new Category();
+        category.setName(categoryRequest.getName());
         return categoryService.save(category);
     }
 
     // Apenas ADMIN ou LIBRARIAN podem atualizar
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN') or hasRole('LIBRARIAN')")
-    public ResponseEntity<Category> updateCategory(@PathVariable Long id, @RequestBody Category categoryDetails) {
+    public ResponseEntity<Category> updateCategory(@PathVariable Long id,
+            @RequestBody CategoryRequest categoryRequest) { // <-- NOVO DTO
         return categoryService.findById(id)
                 .map(category -> {
-                    category.setName(categoryDetails.getName());
+                    category.setName(categoryRequest.getName()); // Usando o DTO
                     return ResponseEntity.ok(categoryService.save(category));
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
